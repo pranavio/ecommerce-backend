@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,9 +22,10 @@ public class OrderController {
 
     @PostMapping
     public ResponseEntity<OrderResponse> crateOrder(
-            @RequestHeader("X-User-ID") String userId
-    ){
-    return orderService.createOrder(userId)
+            @AuthenticationPrincipal UserDetails userDetails
+            ){
+        String userEmail = userDetails.getUsername();
+    return orderService.createOrder(userEmail)
             .map(orderResponse -> new ResponseEntity<>(orderResponse, HttpStatus.CREATED))
             .orElseGet(() -> ResponseEntity.badRequest().build());
 

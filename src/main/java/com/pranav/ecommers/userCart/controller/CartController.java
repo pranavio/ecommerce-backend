@@ -8,6 +8,9 @@ import com.pranav.ecommers.userCart.service.CartService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,30 +23,36 @@ public class CartController {
 
     @PostMapping
     public ResponseEntity<String> addToCart(
-            @RequestHeader("X-User-ID") String userID,
+            @AuthenticationPrincipal UserDetails userDetails,
             @RequestBody CartItemRequest request
     ) {
-        if(!cartService.addToCart(userID, request)){
+        String userEmail = userDetails.getUsername();
+        if(!cartService.addToCart(userEmail, request)){
             return ResponseEntity.badRequest().body("Product Out of Stock or User not found or Product not found");
         }
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
+
     @DeleteMapping("/items/{productID}")
     public ResponseEntity<Void> removeFromCart(
-            @RequestHeader("X-User-ID") String userID,
+            @AuthenticationPrincipal UserDetails userDetails,
             @PathVariable String productID
     ) {
-        boolean deleteted = cartService.deleteItemFromCart(userID, Long.valueOf(productID));
-        return  deleteted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+        String userEmail = userDetails.getUsername();
+        boolean deleteted =
+                cartService.deleteItemFromCart(userEmail, Long.valueOf(productID));
+        return
+                deleteted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 
 
     @GetMapping
-    public ResponseEntity<List<CartItemResponse>> getCartItems(
-            @RequestHeader("X-User-ID") String userID) {
+    public ResponseEntity<List< CartItemResponse>> getCartItems(
+            @AuthenticationPrincipal UserDetails userDetails) {
 
+        String userEmail = userDetails.getUsername();
         List<CartItemResponse> cartItems =
-                cartService.getCart(userID)
+                cartService.getCart(userEmail)
                         .stream()
                         .map(CartItemResponse::new)
                         .toList();

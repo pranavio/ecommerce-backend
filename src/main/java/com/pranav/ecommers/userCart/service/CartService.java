@@ -25,7 +25,7 @@ public class CartService {
     private final CartItempRepository cartItempRepository;
     private final UserRepository userRepository;
 
-    public boolean addToCart(String userID, CartItemRequest request) {
+    public boolean addToCart(String userEmail, CartItemRequest request) {
 
         Optional<Product> productOpt = productRepository.findById(request.getProductId());
         if (productOpt.isEmpty())
@@ -36,7 +36,7 @@ public class CartService {
             return false;
 
         Optional<User> userOpt =
-                userRepository.findById(Long.valueOf(userID));
+                userRepository.findByEmail(userEmail);
         if (userOpt.isEmpty())
             return false;
 
@@ -58,9 +58,9 @@ public class CartService {
         return true;
     }
 
-    public boolean deleteItemFromCart(String userID, Long productID) {
+    public boolean deleteItemFromCart(String userEmail, Long productID) {
         Optional<Product> productOpt = productRepository.findById(productID);
-        Optional<User> userOpt = userRepository.findById(Long.valueOf(userID));
+        Optional<User> userOpt = userRepository.findByEmail(userEmail);
       if(productOpt.isPresent() && userOpt.isPresent()) {
           cartItempRepository.deleteByUserAndProduct(userOpt.get(), productOpt.get());
           return true;
@@ -68,14 +68,14 @@ public class CartService {
         return false;
     }
 
-    public  List<CartItem> getCart(String userID) {
-        return userRepository.findById(Long.valueOf(userID))
+    public  List<CartItem> getCart(String userEmail) {
+        return userRepository.findByEmail(userEmail)
                 .map(cartItempRepository::findByUser)
                 .orElseGet(List::of);
     }
 
-    public void clearCart(String userId) {
-        userRepository.findById(Long.valueOf(userId)).ifPresent(
+    public void clearCart(String userEmail) {
+        userRepository.findByEmail(userEmail).ifPresent(
                 cartItempRepository::deleteByUser);
     }
 }

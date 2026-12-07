@@ -6,6 +6,8 @@ import com.pranav.ecommers.Order.OrderItemDTO;
 import com.pranav.ecommers.Order.OrderStatus;
 import com.pranav.ecommers.Order.entity.Order;
 import com.pranav.ecommers.Order.repository.OrderRepository;
+import com.pranav.ecommers.exception.InsufficientStockException;
+import com.pranav.ecommers.product.repository.ProductRepository;
 import com.pranav.ecommers.user.entity.User;
 import com.pranav.ecommers.user.repository.UserRepository;
 import com.pranav.ecommers.userCart.entity.CartItem;
@@ -24,6 +26,7 @@ public class OrderService {
     private final CartService cartService;
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
+    private final ProductRepository productRepository;
 
     @Transactional
     public Optional<OrderResponse> createOrder(String userEmail) {
@@ -36,6 +39,20 @@ public class OrderService {
         Optional<User> userOptional = userRepository.findByEmail(userEmail);
         if(userOptional.isEmpty()){
         return Optional.empty();
+        }
+        // Validate and reduce stock for every cart item
+        for (CartItem item : cartItems) {
+            int updatedRows = productRepository.reduceStock(
+                    item.getProduct().getId(),
+                    item.getQuantity()
+            );
+
+            if (updatedRows == 0) {
+                throw new InsufficientStockException(
+                        "Insufficient stock for product: "
+                                + item.getProduct().getName()
+                );
+            }
         }
         User user = userOptional.get();
         // Calculate the total price
